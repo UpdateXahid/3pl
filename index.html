@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3PL Provider Rate Showdown with Gemini Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F9FA;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 400px;
+        }
+        .stat-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            text-align: center;
+            border: 1px solid #E5E7EB;
+        }
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 900;
+            color: #00A6FB;
+        }
+        .stat-label {
+            font-size: 1rem;
+            color: #4B5563;
+            margin-top: 0.5rem;
+        }
+        .section-title {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: #003554;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .section-subtitle {
+            font-size: 1.125rem;
+            color: #6B7280;
+            text-align: center;
+            max-width: 48rem;
+            margin-left: auto;
+            margin-right: auto;
+            margin-bottom: 3rem;
+        }
+        .chart-card {
+             background-color: white;
+             border-radius: 0.75rem;
+             padding: 1.5rem;
+             box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+             border: 1px solid #E5E7EB;
+        }
+        .btn {
+            @apply px-4 py-2 rounded-lg font-semibold text-white transition-colors duration-200;
+        }
+        .btn-primary {
+            @apply bg-[#00A6FB] hover:bg-[#0582CA];
+        }
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #00A6FB;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .input-group {
+            @apply flex flex-col mb-4;
+        }
+        .input-group label {
+            @apply mb-1 font-semibold text-gray-700;
+        }
+        .input-group input {
+            @apply p-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#00A6FB];
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center my-12">
+            <h1 class="text-5xl font-black text-[#003554] mb-4">3PL Provider Rate Showdown</h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">A visual guide to simplify the complex rate cards of four potential logistics partners. We'll compare costs, services, and pricing models to help you find the perfect fit.</p>
+        </header>
+
+        <section id="overview" class="mb-16">
+            <h2 class="section-title">Cost Drivers at a Glance</h2>
+            <p class="section-subtitle">Each provider has a unique core cost. Understanding these key charges is the first step to comparing their overall value for your specific business needs.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="stat-card">
+                    <div class="stat-value">$279</div>
+                    <div class="stat-label"><strong>CHILL:</strong> Minimum Weekly Charge</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">$2.75</div>
+                    <div class="stat-label"><strong>NP Fulfilment:</strong> Per Order Fee</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">$120</div>
+                    <div class="stat-label"><strong>RTG Express:</strong> Minimum Weekly Charge</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">$63</div>
+                    <div class="stat-label"><strong>TTA:</strong> Single Pallet Delivery (Local)</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="storage" class="mb-16">
+             <div class="chart-card">
+                <h2 class="section-title">The Cost of Storage</h2>
+                <p class="section-subtitle">Let's compare the fundamental cost of storing one standard pallet for one week. Note that TTA PTY LTD is a transport-only provider and does not offer warehousing services.</p>
+                <div class="chart-container">
+                    <canvas id="storageCostChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="fulfillment" class="mb-16">
+            <h2 class="section-title">Handling & Fulfillment Fees</h2>
+            <p class="section-subtitle">Beyond storage, the costs to move and prepare your goods for shipment are critical. Here we compare the fees for handling pallets and individual items.</p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="chart-card">
+                    <h3 class="text-xl font-bold text-center text-[#006494] mb-2">Pallet Movement Fees (In & Out)</h3>
+                    <p class="text-center text-gray-600 mb-4">This is the cost to receive a pallet into the warehouse and later send it out. NP Fulfilment bundles this into other fees.</p>
+                    <div class="chart-container !h-[35vh] !max-h-[350px]">
+                        <canvas id="palletMovementChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="text-xl font-bold text-center text-[#006494] mb-2">Carton & Item Pick/Pack Fees</h3>
+                    <p class="text-center text-gray-600 mb-4">The cost to pick an individual item or carton from a pallet. Models vary from per-item fees to order-based charges.</p>
+                    <div class="chart-container !h-[35vh] !max-h-[350px]">
+                        <canvas id="itemHandlingChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="transport" class="mb-16">
+            <div class="chart-card">
+                <h2 class="section-title">Interstate Pallet Transport</h2>
+                <p class="section-subtitle">Shipping costs are a major expense. This chart compares the price of sending a single pallet from a Sydney-based warehouse to key capital cities across Australia.</p>
+                <div class="chart-container">
+                    <canvas id="transportCostChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="models" class="mb-16">
+            <h2 class="section-title">Pricing Models Explained</h2>
+            <p class="section-subtitle">How do they actually charge you? Each provider uses a different model, which can significantly impact your total monthly cost depending on your business activity.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="p-6 bg-white rounded-lg shadow-md border">
+                    <h3 class="text-2xl font-bold text-[#006494] mb-3">CHILL: Volume-Based</h3>
+                    <p id="chill-description" class="text-gray-700 mb-4">CHILL's pricing is heavily dependent on the volume of pallets you store. The more pallets you have, the lower the per-pallet weekly rate becomes. This model is ideal for businesses with high, consistent inventory levels, especially for temperature-sensitive goods. The high minimum weekly charge makes it less suitable for very small operations.</p>
+                    <button class="btn btn-primary w-full" onclick="generateSummary('CHILL')">Generate Summary ✨</button>
+                    <div id="chill-summary-output" class="mt-4 p-4 bg-gray-50 rounded-lg hidden"></div>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-md border">
+                    <h3 class="text-2xl font-bold text-[#006494] mb-3">NP Fulfilment: E-commerce Based</h3>
+                    <p id="npf-description" class="text-gray-700 mb-4">This model is built for online retail. The primary cost is a per-order fee, which includes the first item. This makes costs highly predictable and directly tied to sales activity. It's cost-effective for businesses shipping many small orders with few items each.</p>
+                    <button class="btn btn-primary w-full" onclick="generateSummary('NP Fulfilment')">Generate Summary ✨</button>
+                    <div id="npf-summary-output" class="mt-4 p-4 bg-gray-50 rounded-lg hidden"></div>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-md border">
+                    <h3 class="text-2xl font-bold text-[#006494] mb-3">RTG Express: Activity-Based</h3>
+                    <p id="rtg-description" class="text-gray-700 mb-4">With RTG, you pay for each specific action: a fee for receiving, a fee for handling in, a fee for processing an order, and a fee for handling out. This granular model offers transparency and can be cost-effective for businesses with lumpy, unpredictable activity, as you only pay for what you use, though a minimum weekly charge applies.</p>
+                    <button class="btn btn-primary w-full" onclick="generateSummary('RTG Express')">Generate Summary ✨</button>
+                    <div id="rtg-summary-output" class="mt-4 p-4 bg-gray-50 rounded-lg hidden"></div>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-md border">
+                    <h3 class="text-2xl font-bold text-[#006494] mb-3">TTA PTY LTD: Transport-Based</h3>
+                    <p id="tta-description" class="text-gray-700 mb-4">TTA's model is the most straightforward as it's purely for transport. You pay a set rate per carton or pallet based on the destination zone and the quantity being shipped. There are no storage or handling fees. This is a dedicated delivery service, not a full 3PL solution.</p>
+                    <button class="btn btn-primary w-full" onclick="generateSummary('TTA PTY LTD')">Generate Summary ✨</button>
+                    <div id="tta-summary-output" class="mt-4 p-4 bg-gray-50 rounded-lg hidden"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="cost-calculator" class="mb-16 chart-card">
+            <h2 class="section-title">Scenario-Based Cost Calculator</h2>
+            <p class="section-subtitle">Enter your business's typical weekly activity to estimate and compare the costs for each provider. Note that this is a simplified model and does not include transport costs.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="input-group">
+                    <label for="palletsPerWeek">Pallets Stored (Weekly)</label>
+                    <input type="number" id="palletsPerWeek" value="30" min="1">
+                </div>
+                <div class="input-group">
+                    <label for="palletMovements">Pallet Movements (In/Out)</label>
+                    <input type="number" id="palletMovements" value="10" min="0">
+                </div>
+                <div class="input-group">
+                    <label for="ordersPerWeek">Orders Processed (Weekly)</label>
+                    <input type="number" id="ordersPerWeek" value="50" min="0">
+                </div>
+                <div class="input-group">
+                    <label for="cartonsPerOrder">Cartons per Order (Average)</label>
+                    <input type="number" id="cartonsPerOrder" value="5" min="1">
+                </div>
+            </div>
+            <button class="btn btn-primary w-full mb-8" onclick="calculateCosts()">Calculate Costs ✨</button>
+
+            <div id="cost-results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 hidden">
+                <div class="stat-card">
+                    <div id="chill-calc-cost" class="stat-value">$0.00</div>
+                    <div class="stat-label"><strong>CHILL</strong> (Estimate)</div>
+                </div>
+                <div class="stat-card">
+                    <div id="npf-calc-cost" class="stat-value">$0.00</div>
+                    <div class="stat-label"><strong>NP Fulfilment</strong> (Estimate)</div>
+                </div>
+                <div class="stat-card">
+                    <div id="rtg-calc-cost" class="stat-value">$0.00</div>
+                    <div class="stat-label"><strong>RTG Express</strong> (Estimate)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">N/A</div>
+                    <div class="stat-label"><strong>TTA</strong> (Transport Only)</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const tooltipTitleCallback = (tooltipItems) => {
+            const item = tooltipItems[0];
+            let label = item.chart.data.labels[item.dataIndex];
+            if (Array.isArray(label)) {
+                return label.join(' ');
+            }
+            return label;
+        };
+
+        const sharedChartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                tooltip: {
+                    callbacks: {
+                        title: tooltipTitleCallback
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value;
+                        }
+                    }
+                }
+            }
+        };
+
+        const palette = {
+            blue: 'rgba(0, 166, 251, 0.8)',
+            darkBlue: 'rgba(5, 130, 202, 0.8)',
+            darkestBlue: 'rgba(0, 100, 148, 0.8)',
+            navy: 'rgba(0, 53, 84, 0.8)',
+            blueBorder: 'rgb(0, 166, 251)',
+            darkBlueBorder: 'rgb(5, 130, 202)',
+            darkestBlueBorder: 'rgb(0, 100, 148)',
+            navyBorder: 'rgb(0, 53, 84)',
+        };
+
+        new Chart(document.getElementById('storageCostChart'), {
+            type: 'bar',
+            data: {
+                labels: ['CHILL (Dry Ambient, >26 Pallets)', 'NP Fulfilment', 'RTG Express'],
+                datasets: [{
+                    label: 'Weekly Storage Cost per Pallet',
+                    data: [8.99, 6.30, 6.00],
+                    backgroundColor: [palette.blue, palette.darkBlue, palette.darkestBlue],
+                    borderColor: [palette.blueBorder, palette.darkBlueBorder, palette.darkestBlueBorder],
+                    borderWidth: 1
+                }]
+            },
+            options: { ...sharedChartOptions }
+        });
+
+        new Chart(document.getElementById('palletMovementChart'), {
+            type: 'bar',
+            data: {
+                labels: ['CHILL', 'RTG Express'],
+                datasets: [{
+                    label: 'Cost per Pallet (In & Out)',
+                    data: [11.18, 6.50],
+                    backgroundColor: [palette.blue, palette.darkBlue],
+                    borderColor: [palette.blueBorder, palette.darkBlueBorder],
+                    borderWidth: 1
+                }]
+            },
+            options: { ...sharedChartOptions, plugins: { ...sharedChartOptions.plugins, tooltip: { ...sharedChartOptions.plugins.tooltip, callbacks: { ...sharedChartOptions.plugins.tooltip.callbacks, footer: (tooltipItems) => 'RTG cost is $3.25 In + $3.25 Out.' } } } }
+        });
+
+        new Chart(document.getElementById('itemHandlingChart'), {
+            type: 'bar',
+            data: {
+                labels: ['CHILL', 'NP Fulfilment', 'RTG Express'],
+                datasets: [{
+                    label: 'Per Carton/Item Fee',
+                    data: [1.12, 0.40, 0.60],
+                    backgroundColor: [palette.blue, palette.darkBlue, palette.darkestBlue],
+                    borderColor: [palette.blueBorder, palette.darkBlueBorder, palette.darkestBlueBorder],
+                    borderWidth: 1
+                }]
+            },
+            options: { ...sharedChartOptions, plugins: { ...sharedChartOptions.plugins, tooltip: { ...sharedChartOptions.plugins.tooltip, callbacks: { ...sharedChartOptions.plugins.tooltip.callbacks, footer: (tooltipItems) => 'NP Fulfilment also has a $2.75 per-order fee.' } } } }
+        });
+
+        new Chart(document.getElementById('transportCostChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Sydney to Melbourne', 'Sydney to Brisbane', 'Sydney to Perth'],
+                datasets: [
+                    {
+                        label: 'CHILL',
+                        data: [293.65, null, null],
+                        backgroundColor: palette.blue,
+                        borderColor: palette.blueBorder,
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'RTG Express',
+                        data: [142.50, 150, 360],
+                        backgroundColor: palette.darkBlue,
+                        borderColor: palette.darkBlueBorder,
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: { ...sharedChartOptions, plugins: { ...sharedChartOptions.plugins, tooltip: { ...sharedChartOptions.plugins.tooltip, callbacks: { ...sharedChartOptions.plugins.tooltip.callbacks, footer: (tooltipItems) => 'RTG costs exclude a 27.65% fuel levy and $20 consignment fee.' } } } }
+        });
+
+        async function generateSummary(providerName) {
+            const outputDiv = document.getElementById(providerName.toLowerCase().replace(/ /g, '-') + '-summary-output');
+            const descriptionElement = document.getElementById(providerName.toLowerCase().replace(/ /g, '-') + '-description');
+            const description = descriptionElement ? descriptionElement.innerText : '';
+            outputDiv.innerHTML = '<div class="flex items-center space-x-2"><div class="loading-spinner"></div><span>Generating summary...</span></div>';
+            outputDiv.classList.remove('hidden');
+
+            const prompt = `Act as a logistics expert and provide a concise summary of the key features, pros, and cons of a 3PL provider with the following pricing model and services: ${description}. Conclude with a short, professional draft email to inquire about their services. The email should be polite and direct, mentioning Pablo & Rusty's.`;
+
+            let chatHistory = [];
+            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+            const payload = { contents: chatHistory };
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    outputDiv.innerHTML = `<pre class="whitespace-pre-wrap font-sans text-sm">${text}</pre>`;
+                } else {
+                    outputDiv.innerHTML = '<p class="text-red-500">Error: Could not generate summary. Please try again.</p>';
+                }
+            } catch (error) {
+                outputDiv.innerHTML = `<p class="text-red-500">Error: ${error.message}. Please try again.</p>`;
+            }
+        }
+
+        function calculateCosts() {
+            const palletsPerWeek = parseFloat(document.getElementById('palletsPerWeek').value);
+            const palletMovements = parseFloat(document.getElementById('palletMovements').value);
+            const ordersPerWeek = parseFloat(document.getElementById('ordersPerWeek').value);
+            const cartonsPerOrder = parseFloat(document.getElementById('cartonsPerOrder').value);
+            const totalCartons = ordersPerWeek * cartonsPerOrder;
+
+            // CHILL Calculation
+            const chillStorageCost = Math.max(279, palletsPerWeek * 8.99); // Assumes dry ambient, >26 pallets
+            const chillMovementCost = palletMovements * 11.18;
+            const chillHandlingCost = totalCartons * 1.12;
+            const chillTotal = chillStorageCost + chillMovementCost + chillHandlingCost;
+            document.getElementById('chill-calc-cost').innerText = `$${chillTotal.toFixed(2)}`;
+
+            // NP Fulfilment Calculation
+            const npfStorageCost = palletsPerWeek * 6.30;
+            const npfHandlingCost = ordersPerWeek * 2.75 + totalCartons * 0.40;
+            const npfTotal = npfStorageCost + npfHandlingCost;
+            document.getElementById('npf-calc-cost').innerText = `$${npfTotal.toFixed(2)}`;
+
+            // RTG Express Calculation
+            const rtgStorageCost = Math.max(120, palletsPerWeek * 6.00);
+            const rtgReceivalFee = 6 + (palletMovements / 2) * 3.25; // Estimate half of movements are receivals
+            const rtgHandlingOut = ordersPerWeek * 6 + totalCartons * 0.60 + (palletMovements / 2) * 3.25;
+            const rtgTotal = rtgStorageCost + rtgReceivalFee + rtgHandlingOut;
+            document.getElementById('rtg-calc-cost').innerText = `$${rtgTotal.toFixed(2)}`;
+
+            document.getElementById('cost-results').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
